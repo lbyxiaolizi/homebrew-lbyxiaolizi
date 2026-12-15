@@ -129,11 +129,12 @@ digests = {
   "x86_64-unknown-linux-musl"  => ENV.fetch("SHA_LINUX_INTEL")
 }
 
-version_count = 0
-seen_targets = Hash.new(0)
+seen_urls = Hash.new(0)
+seen_shas = Hash.new(0)
 current_os = nil
 current_arch = nil
 url_target = nil
+url_re = %r{(/releases/download/v)([^/]+)(/cnb-v)\2-([A-Za-z0-9_-]+)(\.tar\.gz")}
 
 out_lines = File.readlines(path, chomp: false).map do |line|
   stripped = line.strip
@@ -155,11 +156,8 @@ out_lines = File.readlines(path, chomp: false).map do |line|
     end
   end
 
-  if (m_ver = line.match(/^(\s*version\s+)"[^"]+"(\s*)$/))
-    version_count += 1
-    "#{m_ver[1]}\"#{new_version}\"#{m_ver[2]}"
-  elsif (m_url = line.match(/cnb-v#\{version\}-([A-Za-z0-9_-]+)\.tar\.gz"/))
-    url_target = m_url[1]
+  if (m_url = line.match(url_re))
+    url_target = m_url[4]
     expected_target = case [current_os, current_arch]
                       when [:macos, :arm]   then "aarch64-apple-darwin"
                       when [:macos, :intel] then "x86_64-apple-darwin"
@@ -169,10 +167,11 @@ out_lines = File.readlines(path, chomp: false).map do |line|
     if expected_target != url_target
       abort "error: URL target #{url_target.inspect} does not match block #{[current_os, current_arch].inspect}"
     end
-    line
+    seen_urls[url_target] += 1
+    "#{m_url.pre_match}#{m_url[1]}#{new_version}#{m_url[3]}#{new_version}-#{url_target}#{m_url[5]}#{m_url.post_match}"
   elsif url_target && (m_sha = line.match(/^(\s*sha256\s+)"[0-9a-fA-F]{64}"(\s*)$/))
     digest = digests.fetch(url_target)
-    seen_targets[url_target] += 1
+    seen_shas[url_target] += 1
     replaced = "#{m_sha[1]}\"#{digest}\"#{m_sha[2]}"
     url_target = nil
     replaced
@@ -181,10 +180,11 @@ out_lines = File.readlines(path, chomp: false).map do |line|
   end
 end
 
-abort "error: expected exactly 1 version stanza, found #{version_count}" unless version_count == 1
 digests.each_key do |target|
-  count = seen_targets[target]
-  abort "error: expected exactly 1 sha256 stanza for #{target}, found #{count}" unless count == 1
+  u_count = seen_urls[target]
+  s_count = seen_shas[target]
+  abort "error: expected exactly 1 url stanza for #{target}, found #{u_count}" unless u_count == 1
+  abort "error: expected exactly 1 sha256 stanza for #{target}, found #{s_count}" unless s_count == 1
 end
 
 File.write(path, out_lines.join)
@@ -215,12 +215,13 @@ expected_map = {
     ("linux", "intel"): "x86_64-unknown-linux-musl",
 }
 
-version_count = 0
-seen_targets = {k: 0 for k in digests}
+seen_urls = {k: 0 for k in digests}
+seen_shas = {k: 0 for k in digests}
 current_os = None
 current_arch = None
 url_target = None
 out_lines = []
+url_re = re.compile(r"(/releases/download/v)([^/]+)(/cnb-v)\2-([A-Za-z0-9_-]+)(\.tar\.gz\")")
 
 with open(path, "r", encoding="utf-8") as fh:
     for line in fh:
@@ -240,30 +241,30 @@ with open(path, "r", encoding="utf-8") as fh:
             elif current_os is not None:
                 current_os = None
 
-        m_ver = re.match(r"^(\s*version\s+)\"[^\"]+\"(\s*)$", line)
-        m_url = re.search(r"cnb-v#\{version\}-([A-Za-z0-9_-]+)\.tar\.gz\"", line)
+        m_url = url_re.search(line)
         m_sha = re.match(r"^(\s*sha256\s+)\"[0-9a-fA-F]{64}\"(\s*)$", line)
 
-        if m_ver:
-            version_count += 1
-            out_lines.append(f"{m_ver.group(1)}\"{new_version}\"{m_ver.group(2)}")
-        elif m_url:
-            url_target = m_url.group(1)
+        if m_url:
+            url_target = m_url.group(4)
             if expected_map.get((current_os, current_arch)) != url_target:
                 sys.exit(f"error: URL target {url_target} mismatches block {(current_os, current_arch)}")
-            out_lines.append(line)
+            seen_urls[url_target] += 1
+            prefix = line[:m_url.start()]
+            suffix = line[m_url.end():]
+            rebuilt = f"{m_url.group(1)}{new_version}{m_url.group(3)}{new_version}-{url_target}{m_url.group(5)}"
+            out_lines.append(f"{prefix}{rebuilt}{suffix}")
         elif url_target and m_sha:
-            seen_targets[url_target] += 1
+            seen_shas[url_target] += 1
             out_lines.append(f"{m_sha.group(1)}\"{digests[url_target]}\"{m_sha.group(2)}")
             url_target = None
         else:
             out_lines.append(line)
 
-if version_count != 1:
-    sys.exit(f"error: expected 1 version stanza, found {version_count}")
-for t, c in seen_targets.items():
-    if c != 1:
-        sys.exit(f"error: expected 1 sha256 stanza for {t}, found {c}")
+for t in digests:
+    if seen_urls[t] != 1:
+        sys.exit(f"error: expected 1 url stanza for {t}, found {seen_urls[t]}")
+    if seen_shas[t] != 1:
+        sys.exit(f"error: expected 1 sha256 stanza for {t}, found {seen_shas[t]}")
 
 with open(path, "w", encoding="utf-8") as fh:
     fh.writelines(out_lines)

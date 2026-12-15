@@ -23,6 +23,8 @@ brew tap lbyxiaolizi/lbyxiaolizi
 brew install cnb
 ```
 
+> **提示（Homebrew 7+）**：若终端提示 `Refusing to load formula ... from untrusted tap lbyxiaolizi/lbyxiaolizi`，请先执行 `brew trust --tap lbyxiaolizi/lbyxiaolizi` 信任本 Tap 源后再安装。
+
 安装完成后验证版本与认证状态：
 
 ```bash
@@ -89,7 +91,7 @@ brew untap lbyxiaolizi/lbyxiaolizi
    * **手动触发（`workflow_dispatch`）**：`gh workflow run bump-cnb.yml -f tag=v0.1.0`；
    * **跨仓联动触发（`repository_dispatch`）**：接收 `event_type: cnb-cli-release`（可选 `client_payload.tag`）即时推送新版本。
 3. **跨平台安装与风格门禁（`.github/workflows/ci.yml`）**：
-   每次推送与 PR 均在 `macos-latest` 与 `ubuntu-latest` 双矩阵上执行 `brew style`、`brew install cnb`、`brew test cnb` 及别名 `cnb-cli` 安装验证。
+   每次推送与 PR 均在 `macos-latest` 与 `ubuntu-latest` 双矩阵上执行 `brew style`、`brew audit --strict lbyxiaolizi/lbyxiaolizi/cnb`、`brew install cnb`、`brew test cnb` 及别名 `cnb-cli` 安装验证。
 
 ## 开源许可
 

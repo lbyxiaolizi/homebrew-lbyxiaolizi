@@ -77,7 +77,7 @@ jobs:
 
           NEW_VERSION="$(ruby -e '
             content = File.read("Formula/cnb.rb")
-            m = content.match(/^\s*version\s+"([^"]+)"/)
+            m = content.match(%r{/releases/download/v([^/]+)/cnb-v\1-})
             abort("failed to parse version from Formula/cnb.rb") unless m
             puts m[1]
           ')"

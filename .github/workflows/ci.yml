@@ -59,9 +59,12 @@ jobs:
             brew trust --tap lbyxiaolizi/lbyxiaolizi
           fi
 
-      - name: Run brew style
+      - name: Run brew style and brew audit
         shell: bash
-        run: brew style lbyxiaolizi/lbyxiaolizi
+        run: |
+          set -euo pipefail
+          brew style lbyxiaolizi/lbyxiaolizi
+          brew audit --strict lbyxiaolizi/lbyxiaolizi/cnb
 
       - name: Install and test cnb formula
         shell: bash
