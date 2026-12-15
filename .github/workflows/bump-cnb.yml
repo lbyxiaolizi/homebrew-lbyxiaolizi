@@ -1,0 +1,89 @@
+name: Bump cnb
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional cnb-cli release tag (e.g. v0.1.0; defaults to latest release)"
+        required: false
+        default: ""
+        type: string
+  repository_dispatch:
+    types:
+      - cnb-cli-release
+  schedule:
+    - cron: "17 4 * * *"
+
+permissions:
+  contents: write
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_ANALYTICS: "1"
+  HOMEBREW_NO_ENV_HINTS: "1"
+
+jobs:
+  bump:
+    name: update Formula/cnb.rb
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout tap repository
+        uses: actions/checkout@v7
+
+      - name: Configure Homebrew PATH
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
+            echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+            echo "/home/linuxbrew/.linuxbrew/sbin" >> "$GITHUB_PATH"
+          elif [[ -x /opt/homebrew/bin/brew ]]; then
+            echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+            echo "/opt/homebrew/sbin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Update Formula/cnb.rb from upstream release
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          DISPATCH_TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          set -euo pipefail
+          TARGET_TAG="${INPUT_TAG:-${DISPATCH_TAG:-}}"
+          bash ./scripts/update-cnb.sh "$TARGET_TAG"
+
+      - name: Validate formula syntax and Homebrew style
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby -c Formula/cnb.rb
+          if command -v brew >/dev/null 2>&1; then
+            brew style .
+          fi
+
+      - name: Commit and push updated formula
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- Formula/cnb.rb; then
+            echo "Formula/cnb.rb is already up to date."
+            exit 0
+          fi
+
+          NEW_VERSION="$(ruby -e '
+            content = File.read("Formula/cnb.rb")
+            m = content.match(/^\s*version\s+"([^"]+)"/)
+            abort("failed to parse version from Formula/cnb.rb") unless m
+            puts m[1]
+          ')"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/cnb.rb
+          git commit -m "cnb ${NEW_VERSION}"
+          git push origin HEAD:main

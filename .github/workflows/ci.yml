@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  HOMEBREW_NO_ANALYTICS: "1"
+  HOMEBREW_NO_ENV_HINTS: "1"
+
+jobs:
+  test-formula:
+    name: brew (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest
+          - ubuntu-latest
+
+    steps:
+      - name: Checkout tap repository
+        uses: actions/checkout@v7
+
+      - name: Configure Homebrew PATH
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -x /opt/homebrew/bin/brew ]]; then
+            echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+            echo "/opt/homebrew/sbin" >> "$GITHUB_PATH"
+            eval "$(/opt/homebrew/bin/brew shellenv)"
+          elif [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
+            echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+            echo "/home/linuxbrew/.linuxbrew/sbin" >> "$GITHUB_PATH"
+            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          elif [[ -x /usr/local/bin/brew ]]; then
+            echo "/usr/local/bin" >> "$GITHUB_PATH"
+            echo "/usr/local/sbin" >> "$GITHUB_PATH"
+            eval "$(/usr/local/bin/brew shellenv)"
+          fi
+          brew --version
+
+      - name: Tap local workspace as lbyxiaolizi/lbyxiaolizi
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew untap lbyxiaolizi/lbyxiaolizi >/dev/null 2>&1 || true
+          brew tap lbyxiaolizi/lbyxiaolizi "$GITHUB_WORKSPACE"
+          if brew trust --help >/dev/null 2>&1; then
+            brew trust --tap lbyxiaolizi/lbyxiaolizi
+          fi
+
+      - name: Run brew style
+        shell: bash
+        run: brew style lbyxiaolizi/lbyxiaolizi
+
+      - name: Install and test cnb formula
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install --verbose lbyxiaolizi/lbyxiaolizi/cnb
+          cnb --version
+          brew test --verbose lbyxiaolizi/lbyxiaolizi/cnb
+
+      - name: Verify cnb-cli alias installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew uninstall --force lbyxiaolizi/lbyxiaolizi/cnb
+          brew install --verbose lbyxiaolizi/lbyxiaolizi/cnb-cli
+          cnb --version
