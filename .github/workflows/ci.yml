@@ -32,8 +32,11 @@ jobs:
 
       - name: Configure Homebrew PATH
         shell: bash
+        env:
+          GITHUB_ACTIONS: ""
         run: |
           set -euo pipefail
+          unset GITHUB_ACTIONS
           if [[ -x /opt/homebrew/bin/brew ]]; then
             echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
             echo "/opt/homebrew/sbin" >> "$GITHUB_PATH"
@@ -47,12 +50,18 @@ jobs:
             echo "/usr/local/sbin" >> "$GITHUB_PATH"
             eval "$(/usr/local/bin/brew shellenv)"
           fi
+          if [[ "$(uname -s)" == "Linux" ]]; then
+            brew update-reset "$(brew --repository)"
+          fi
           brew --version
 
       - name: Tap local workspace as lbyxiaolizi/lbyxiaolizi
         shell: bash
+        env:
+          GITHUB_ACTIONS: ""
         run: |
           set -euo pipefail
+          unset GITHUB_ACTIONS
           brew untap lbyxiaolizi/lbyxiaolizi >/dev/null 2>&1 || true
           brew tap lbyxiaolizi/lbyxiaolizi "$GITHUB_WORKSPACE"
           if brew trust --help >/dev/null 2>&1; then
@@ -61,23 +70,32 @@ jobs:
 
       - name: Run brew style and brew audit
         shell: bash
+        env:
+          GITHUB_ACTIONS: ""
         run: |
           set -euo pipefail
+          unset GITHUB_ACTIONS
           brew style lbyxiaolizi/lbyxiaolizi
           brew audit --strict lbyxiaolizi/lbyxiaolizi/cnb
 
       - name: Install and test cnb formula
         shell: bash
+        env:
+          GITHUB_ACTIONS: ""
         run: |
           set -euo pipefail
+          unset GITHUB_ACTIONS
           brew install --verbose lbyxiaolizi/lbyxiaolizi/cnb
           cnb --version
           brew test --verbose lbyxiaolizi/lbyxiaolizi/cnb
 
       - name: Verify cnb-cli alias installation
         shell: bash
+        env:
+          GITHUB_ACTIONS: ""
         run: |
           set -euo pipefail
+          unset GITHUB_ACTIONS
           brew uninstall --force lbyxiaolizi/lbyxiaolizi/cnb
           brew install --verbose lbyxiaolizi/lbyxiaolizi/cnb-cli
           cnb --version
