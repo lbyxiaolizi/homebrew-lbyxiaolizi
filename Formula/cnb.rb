@@ -15,25 +15,25 @@ class Cnb < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/lbyxiaolizi/cnb-cli/releases/download/v0.1.0/cnb-v0.1.0-aarch64-apple-darwin.tar.gz"
-      sha256 "2cbbbaf4154b3193c93cea2463b4a308aef39477602d49310c97ff9d9bec3d63"
+      url "https://github.com/lbyxiaolizi/cnb-cli/releases/download/v0.2.0/cnb-v0.2.0-aarch64-apple-darwin.tar.gz"
+      sha256 "6d0ecd92d908543b6d6bdcc5783f8415edd3a202a85fbdf07e884c9e7368a91c"
     end
 
     on_intel do
-      url "https://github.com/lbyxiaolizi/cnb-cli/releases/download/v0.1.0/cnb-v0.1.0-x86_64-apple-darwin.tar.gz"
-      sha256 "1df25a03bb6f7633662444921b41cf5b7eba5191d5c1961f66e9ae1de2dcb08b"
+      url "https://github.com/lbyxiaolizi/cnb-cli/releases/download/v0.2.0/cnb-v0.2.0-x86_64-apple-darwin.tar.gz"
+      sha256 "9ef9f1fc1fa9191c87ca04efd7d87667e3bfc77cc9a8b4a79aebec0c21d88da2"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/lbyxiaolizi/cnb-cli/releases/download/v0.1.0/cnb-v0.1.0-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "36087f730e7b23117a62341944afedfc142f94218bfd5a88c4e07df6c9ddd2f6"
+      url "https://github.com/lbyxiaolizi/cnb-cli/releases/download/v0.2.0/cnb-v0.2.0-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "a97fee0ca2c80f9f9e09ed90e05936efda0c7aaa92c106e56da0a09813975f68"
     end
 
     on_intel do
-      url "https://github.com/lbyxiaolizi/cnb-cli/releases/download/v0.1.0/cnb-v0.1.0-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "572fed7f7b2a2b3096c53ac27c78775706139a7f48612729f46d6a0f7f8d6da1"
+      url "https://github.com/lbyxiaolizi/cnb-cli/releases/download/v0.2.0/cnb-v0.2.0-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "25e88dc0c5dfe2d5610b0cdabcc2e2de73bcb826c7ad7ccb0a9a34622447329c"
     end
   end
 
